@@ -504,7 +504,6 @@ body.noscroll{overflow:hidden}
       <div class="msg" id="fb-msg" role="alert" hidden></div>
       <div class="actions">
         <button class="btn primary stack" id="fb-send" type="submit">Kirim</button>
-        <a class="btn ghost stack" id="fb-mail" href="#" hidden>Kirim lewat aplikasi email</a>
       </div>
       <p class="hint" style="margin-top:10px">Nama halaman dan info browser ikut terkirim untuk membantu pengecekan. Jangan tulis kata sandi atau data pribadi.</p>
     </form>
@@ -4422,7 +4421,7 @@ function wdEvaluate(guess, answer) {
   const EMAIL = 'beresinalcodeid@gmail.com';
   const ENDPOINT = 'https://formsubmit.co/ajax/' + EMAIL;
   const LIMIT = 4 * 1024 * 1024;                       // lampiran maksimal ~4 MB
-  const modal = $('#fb-modal'), form = $('#fb-form'), msg = $('#fb-msg'), mail = $('#fb-mail');
+  const modal = $('#fb-modal'), form = $('#fb-form'), msg = $('#fb-msg');
   const ttl = $('#fb-title'), dsc = $('#fb-desc'), sendBtn = $('#fb-send'), picked = $('#fb-picked'), fileIn = $('#fb-file');
   let type = 'Laporkan Masalah', img = null, imgUrl = null, lastFocus = null, busy = false;
 
@@ -4486,22 +4485,16 @@ function wdEvaluate(guess, answer) {
     } catch (e) { note(e.message || 'Gambar tidak bisa dibuka.'); }
   });
 
-  function mailtoHref(t, d) {
-    const body = `Jenis: ${type}\n\n${d.slice(0, 1500)}\n\n(Halaman: ${location.hash || '#/'})`;
-    return `mailto:${EMAIL}?subject=${encodeURIComponent(`[Beresin] ${type}: ${t}`)}&body=${encodeURIComponent(body)}`;
-  }
-
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
     const t = ttl.value.trim(), d = dsc.value.trim();
-    mail.hidden = true;
     if (!t) { note('Isi judulnya dulu ya.'); ttl.focus(); return; }
     if (!d) { note('Isi deskripsinya dulu ya.'); dsc.focus(); return; }
     if ($('#fb-hp').value) { note('Terima kasih! Feedback kamu sudah terkirim.', true); return; }   // jebakan bot
     const last = +appStore.get('beresin.fb.last', 0);
     if (Date.now() - last < 30000) { note('Tunggu sebentar sebelum mengirim lagi.'); return; }
-    if (!navigator.onLine) { note('Kamu sedang offline. Sambungkan internet lalu coba lagi.'); mail.href = mailtoHref(t, d); mail.hidden = false; return; }
+    if (!navigator.onLine) { note('Kamu sedang offline. Sambungkan internet lalu coba lagi.'); return; }
 
     busy = true; sendBtn.disabled = true; sendBtn.textContent = 'Mengirim...'; msg.hidden = true;
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 40000);
@@ -4525,12 +4518,7 @@ function wdEvaluate(guess, answer) {
       note('Terima kasih! Feedback kamu sudah terkirim.', true);
     } catch (err) {
       console.error('Feedback gagal terkirim:', err);
-      const raw = err && err.name === 'AbortError' ? 'waktu habis' : (err && err.message) || 'tidak diketahui';
-      let why = ' (Rincian: ' + raw + ')';
-      if (/activ|confirm/i.test(raw)) why = ' Email tujuan belum diaktifkan: buka email beresinalcodeid@gmail.com, cari email dari FormSubmit, lalu klik tombol aktivasinya. (Rincian: ' + raw + ')';
-      else if (err instanceof TypeError && location.protocol === 'file:') why = ' Halaman ini dibuka langsung dari file di perangkat, kemungkinan pengiriman diblokir browser. Buka lewat alamat web (hosting). (Rincian: ' + raw + ')';
-      note('Feedback belum bisa terkirim.' + why);
-      mail.href = mailtoHref(t, d); mail.hidden = false;
+      note('Feedback belum bisa terkirim. Periksa koneksi internetmu lalu coba lagi.');
     } finally {
       clearTimeout(timer); busy = false; sendBtn.disabled = false; sendBtn.textContent = 'Kirim';
     }
