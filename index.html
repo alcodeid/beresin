@@ -4525,7 +4525,11 @@ function wdEvaluate(guess, answer) {
       note('Terima kasih! Feedback kamu sudah terkirim.', true);
     } catch (err) {
       console.error('Feedback gagal terkirim:', err);
-      note('Feedback belum bisa terkirim. Periksa koneksi internetmu lalu coba lagi, atau kirim lewat aplikasi email.');
+      const raw = err && err.name === 'AbortError' ? 'waktu habis' : (err && err.message) || 'tidak diketahui';
+      let why = ' (Rincian: ' + raw + ')';
+      if (/activ|confirm/i.test(raw)) why = ' Email tujuan belum diaktifkan: buka email beresinalcodeid@gmail.com, cari email dari FormSubmit, lalu klik tombol aktivasinya. (Rincian: ' + raw + ')';
+      else if (err instanceof TypeError && location.protocol === 'file:') why = ' Halaman ini dibuka langsung dari file di perangkat, kemungkinan pengiriman diblokir browser. Buka lewat alamat web (hosting). (Rincian: ' + raw + ')';
+      note('Feedback belum bisa terkirim.' + why);
       mail.href = mailtoHref(t, d); mail.hidden = false;
     } finally {
       clearTimeout(timer); busy = false; sendBtn.disabled = false; sendBtn.textContent = 'Kirim';
