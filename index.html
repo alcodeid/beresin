@@ -416,6 +416,20 @@ body.noscroll{overflow:hidden}
 .fb-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .fb-card .actions{margin-top:16px}
 
+/* Gambar ke PDF: tambah gambar ke PDF */
+.pe-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
+.pe-stage{background:#e9eeec;border-radius:14px;padding:12px;display:flex;justify-content:center;overflow:auto}
+.pe-page{position:relative;width:min(100%,560px);background:#fff;box-shadow:0 2px 12px rgba(16,40,43,.18)}
+.pe-page canvas{display:block;width:100%;height:100%}
+.pe-it{position:absolute;cursor:move;touch-action:none;outline:1.5px dashed var(--primary)}
+.pe-it.sel{outline:2px solid var(--primary);box-shadow:0 0 0 3px var(--focus)}
+.pe-it img{display:block;width:100%;height:auto;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.pe-h{position:absolute;right:-11px;bottom:-11px;width:22px;height:22px;border-radius:50%;background:var(--primary);border:2px solid #fff;cursor:nwse-resize;touch-action:none;display:none}
+.pe-it.sel .pe-h{display:block}
+.pe-tool{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pe-tool .range{flex:1;min-width:140px}
+.files .pe-sel{width:auto;min-height:32px;margin-top:4px;padding:0 8px;font-size:13px}
+
 .foot{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
 
 @media (min-width:600px){
@@ -623,9 +637,15 @@ body.noscroll{overflow:hidden}
     <section class="view" data-view="pdf" data-title="Gambar ke PDF | Beresin" hidden>
       <div class="head">
         <h2>Gambar ke PDF</h2>
-        <p>Tambahkan satu atau banyak gambar, atur urutannya, lalu jadikan satu file PDF.</p>
+        <p>Jadikan gambar sebagai PDF, atau tambahkan gambar ke PDF yang sudah kamu punya.</p>
       </div>
 
+      <div class="chips" id="p-modes" role="tablist" style="margin-bottom:14px">
+        <button type="button" class="chip on" data-m="baru" role="tab" aria-selected="true">Buat PDF baru</button>
+        <button type="button" class="chip" data-m="tambah" role="tab" aria-selected="false">Tambah gambar ke PDF</button>
+      </div>
+
+      <div id="p-new">
       <div class="card">
         <label class="drop" id="p-drop">
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -641,10 +661,10 @@ body.noscroll{overflow:hidden}
           <div class="field">
             <label class="lb" for="p-size">Ukuran kertas</label>
             <select id="p-size">
+              <option value="fit" selected>Sesuai gambar</option>
               <option value="a4">A4</option>
               <option value="f4">F4 / Folio</option>
               <option value="letter">Letter</option>
-              <option value="fit">Sesuai gambar</option>
             </select>
           </div>
           <div class="field">
@@ -663,6 +683,7 @@ body.noscroll{overflow:hidden}
             </select>
           </div>
         </div>
+        <p class="hint" id="p-fithint">Pada "Sesuai gambar", halaman PDF mengikuti ukuran gambar, jadi jarak tepi tidak dipakai.</p>
         <div class="field">
           <label class="lb" for="p-name">Nama file</label>
           <input id="p-name" type="text" value="Dokumen-Beresin" autocomplete="off">
@@ -675,6 +696,93 @@ body.noscroll{overflow:hidden}
         <h3>PDF siap</h3>
         <p id="p-text"></p>
         <div class="actions"><button class="btn primary stack" id="p-dl">Unduh PDF</button></div>
+      </div>
+      </div>
+
+      <div id="p-add" hidden>
+        <div class="card">
+          <label class="drop" id="pe-drop">
+            <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <strong>Pilih PDF</strong>
+            <span>PDF yang ingin kamu tambahi gambar</span>
+            <input class="vh" id="pe-file" type="file" accept="application/pdf,.pdf">
+          </label>
+          <ul class="files" id="pe-picked" hidden></ul>
+          <div class="msg" id="pe-msg" role="alert" hidden></div>
+        </div>
+
+        <div id="pe-work" hidden>
+          <div class="card">
+            <h3>Letakkan gambar</h3>
+            <div class="pe-nav">
+              <button type="button" class="icon-btn" id="pe-prev" aria-label="Halaman sebelumnya">&#8249;</button>
+              <b id="pe-pg" aria-live="polite">Halaman 1 dari 1</b>
+              <button type="button" class="icon-btn" id="pe-next" aria-label="Halaman berikutnya">&#8250;</button>
+            </div>
+            <div class="pe-stage"><div class="pe-page" id="pe-page"><canvas id="pe-cv" aria-label="Pratinjau halaman PDF"></canvas></div></div>
+            <p class="hint" id="pe-hint" style="margin-top:10px"></p>
+            <div class="pe-tool" id="pe-tool" hidden>
+              <label class="lb" for="pe-size" style="margin:0">Ukuran gambar</label>
+              <input class="range" id="pe-size" type="range" min="5" max="100" value="40">
+              <button type="button" class="btn ghost" id="pe-center">Tengahkan</button>
+              <button type="button" class="btn ghost" id="pe-del">Hapus gambar</button>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn ghost stack" id="pe-blank">+ Halaman kosong</button>
+              <button type="button" class="btn ghost stack" id="pe-delblank" hidden>Hapus halaman baru ini</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="field" style="margin-top:0">
+              <span class="lb" id="pe-wl">Letakkan gambar</span>
+              <div class="chips" id="pe-where" role="radiogroup" aria-labelledby="pe-wl">
+                <button type="button" class="chip on" role="radio" aria-checked="true" data-w="ini">Di halaman yang dibuka</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-w="baru">Jadi halaman baru</button>
+              </div>
+            </div>
+            <div id="pe-newopts" hidden>
+              <div class="row w2">
+                <div class="field" style="margin-top:0">
+                  <label class="lb" for="pe-pos">Jadi halaman nomor</label>
+                  <input id="pe-pos" type="number" inputmode="numeric" min="1" step="1" value="1">
+                </div>
+                <div class="field" style="margin-top:0">
+                  <label class="lb" for="pe-psize">Ukuran halaman baru</label>
+                  <select id="pe-psize">
+                    <option value="ikut" selected>Ikut halaman PDF</option>
+                    <option value="gambar">Sesuai gambar</option>
+                  </select>
+                </div>
+              </div>
+              <p class="hint" id="pe-poshint" style="margin:8px 0 0"></p>
+              <div class="actions" style="margin-top:10px"><button type="button" class="btn ghost stack" id="pe-insblank">Sisipkan halaman kosong di nomor ini</button></div>
+            </div>
+            <label class="drop" id="pe-idrop" style="margin-top:14px">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              <strong>Tambah gambar</strong>
+              <span>Gambar masuk ke halaman yang sedang dibuka (JPG, PNG, WEBP)</span>
+              <input class="vh" id="pe-ifile" type="file" accept="image/*" multiple>
+            </label>
+            <ul class="files" id="pe-list"></ul>
+            <div class="msg" id="pe-imsg" role="alert" hidden></div>
+          </div>
+
+          <div class="card">
+            <div class="field">
+              <label class="lb" for="pe-name">Nama file</label>
+              <input id="pe-name" type="text" value="Dokumen-edit" autocomplete="off">
+            </div>
+            <button class="btn primary block" id="pe-go" type="button">Simpan PDF</button>
+            <div class="msg" id="pe-smsg" role="alert" hidden></div>
+          </div>
+
+          <div class="result" id="pe-res" hidden>
+            <h3>PDF siap</h3>
+            <p id="pe-text"></p>
+            <div class="actions"><button class="btn primary stack" id="pe-dl" type="button">Unduh PDF</button></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1569,8 +1677,8 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5
 const TOOLS = [
   { id: 'kompres', tint: 't1', title: 'Kompres Foto', desc: 'Kecilkan ukuran foto sampai sekian KB',
     kw: 'foto gambar kompres kompresi perkecil kecilkan ukuran kb mb resize jpg jpeg png upload gambar' },
-  { id: 'pdf', tint: 't2', title: 'Gambar ke PDF', desc: 'Gabungkan foto atau scan jadi satu PDF',
-    kw: 'pdf gambar foto scan dokumen gabung jadikan ubah format konversi jpg png berkas file' },
+  { id: 'pdf', tint: 't2', title: 'Gambar ke PDF', desc: 'Gabungkan foto jadi PDF, atau tambah gambar ke PDF',
+    kw: 'pdf gambar foto scan dokumen gabung jadikan ubah format konversi jpg png berkas file edit pdf tambah sisipkan tempel gambar ke pdf yang sudah ada halaman' },
   { id: 'pasfoto', tint: 't3', title: 'Ukuran Pasfoto', desc: 'Atur ke 2x3, 3x4, 4x6 atau ukuran sendiri',
     kw: 'pasfoto pas foto ukuran 2x3 3x4 4x6 cm piksel potong crop cetak ktp ijazah daftar' },
   { id: 'latar', tint: 't6', title: 'Hapus Latar Belakang', desc: 'Hilangkan atau ganti warna latar foto',
@@ -2220,6 +2328,9 @@ const QR = (() => {
   const drop = $('#p-drop'), input = $('#p-file'), list = $('#p-list'), go = $('#p-go');
   const msg = $('#p-msg'), res = $('#p-res');
   let items = [], seq = 0, pdfBlob = null, pdfName = '';
+  const sizeSel = $('#p-size'), marginSel = $('#p-margin'), fitHint = $('#p-fithint');
+  const syncSize = () => { const f = sizeSel.value === 'fit'; marginSel.disabled = f; fitHint.hidden = !f; };
+  sizeSel.addEventListener('change', syncSize); syncSize();
 
   bindDrop(drop, input, files => {
     hide(msg); hide(res);
@@ -4419,7 +4530,8 @@ function wdEvaluate(guess, answer) {
 /* ========== Feedback (terkirim ke email pengembang lewat FormSubmit) ========== */
 (() => {
   const EMAIL = 'beresinalcodeid@gmail.com';
-  const ENDPOINT = 'https://formsubmit.co/ajax/' + EMAIL;
+  const ENDPOINT = 'https://formsubmit.co/ajax/' + EMAIL;   // tanpa gambar: JSON (hasilnya bisa dicek)
+  const FORM_URL = 'https://formsubmit.co/' + EMAIL;         // dengan gambar: multipart (jalur lampiran resmi FormSubmit)
   const LIMIT = 4 * 1024 * 1024;                       // lampiran maksimal ~4 MB
   const modal = $('#fb-modal'), form = $('#fb-form'), msg = $('#fb-msg');
   const ttl = $('#fb-title'), dsc = $('#fb-desc'), sendBtn = $('#fb-send'), picked = $('#fb-picked'), fileIn = $('#fb-file');
@@ -4499,20 +4611,21 @@ function wdEvaluate(guess, answer) {
     busy = true; sendBtn.disabled = true; sendBtn.textContent = 'Mengirim...'; msg.hidden = true;
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 40000);
     try {
-      const fd = new FormData();
-      fd.append('_subject', `[Beresin] ${type}: ${t}`);
-      fd.append('_template', 'table');
-      fd.append('_captcha', 'false');
-      fd.append('Jenis', type);
-      fd.append('Judul', t);
-      fd.append('Deskripsi', d);
-      fd.append('Halaman', location.hash || '#/');
-      fd.append('Browser', navigator.userAgent);
-      fd.append('Waktu', new Date().toLocaleString('id-ID'));
-      if (img) fd.append('attachment', img.blob, img.name);
-      const r = await fetch(ENDPOINT, { method: 'POST', body: fd, headers: { Accept: 'application/json' }, signal: ctrl.signal });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !(j.success === true || j.success === 'true')) throw new Error(j.message || ('HTTP ' + r.status));
+      const payload = {
+        _subject: `[Beresin] ${type}: ${t}`, _template: 'table', _captcha: 'false',
+        Jenis: type, Judul: t, Deskripsi: d,
+        Halaman: location.hash || '#/', Browser: navigator.userAgent, Waktu: new Date().toLocaleString('id-ID')
+      };
+      if (!img) {
+        const r = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !(j.success === true || j.success === 'true')) throw new Error(j.message || ('HTTP ' + r.status));
+      } else {
+        const fd = new FormData();
+        Object.keys(payload).forEach(k => fd.append(k, payload[k]));
+        fd.append('attachment', img.blob, img.name);
+        await fetch(FORM_URL, { method: 'POST', body: fd, mode: 'no-cors', signal: ctrl.signal });   // balasan tidak bisa dibaca browser; gagal hanya jika jaringan putus
+      }
       appStore.set('beresin.fb.last', Date.now());
       ttl.value = ''; dsc.value = ''; removeImg();
       note('Terima kasih! Feedback kamu sudah terkirim.', true);
@@ -4523,6 +4636,420 @@ function wdEvaluate(guess, answer) {
       clearTimeout(timer); busy = false; sendBtn.disabled = false; sendBtn.textContent = 'Kirim';
     }
   });
+})();
+
+/* ========== Gambar ke PDF: tambah gambar ke PDF yang sudah ada ========== */
+(() => {
+  const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const PDFLIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+
+  /* Pindah mode */
+  $('#p-modes').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    $$('#p-modes .chip').forEach(c => { const on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-selected', String(on)); });
+    $('#p-new').hidden = b.dataset.m !== 'baru';
+    $('#p-add').hidden = b.dataset.m !== 'tambah';
+    if (b.dataset.m === 'tambah' && pdfDoc) renderPage();
+  });
+
+  const pdfDrop = $('#pe-drop'), pdfIn = $('#pe-file'), picked = $('#pe-picked');
+  const mOpen = $('#pe-msg'), mImg = $('#pe-imsg'), mSave = $('#pe-smsg');
+  const work = $('#pe-work'), pageEl = $('#pe-page'), cv = $('#pe-cv');
+  const pgLabel = $('#pe-pg'), prevB = $('#pe-prev'), nextB = $('#pe-next'), hint = $('#pe-hint');
+  const tool = $('#pe-tool'), sizeR = $('#pe-size'), list = $('#pe-list'), res = $('#pe-res');
+  const goB = $('#pe-go'), delBlank = $('#pe-delblank');
+  const userErr = m => Object.assign(new Error(m), { userFacing: true });
+
+  let pdfDoc = null, pdfBytes = null, pdfFile = null;
+  let pages = [], cur = 0, items = [], seq = 0, selId = null;
+  let renderTok = 0, renderTask = null, outBlob = null, outName = '';
+  let where = 'ini', posTouched = false;
+  const posIn = $('#pe-pos'), psize = $('#pe-psize'), posHint = $('#pe-poshint'), newOpts = $('#pe-newopts');
+
+  /* ---- Muat pustaka hanya saat dibutuhkan ---- */
+  const loadScript = src => new Promise((ok, fail) => {
+    const sc = document.createElement('script');
+    sc.src = src; sc.onload = ok; sc.onerror = () => fail(new Error('gagal memuat ' + src));
+    document.head.appendChild(sc);
+  });
+  async function ensureLibs() {
+    if (!window.pdfjsLib) await loadScript(PDFJS_URL);
+    if (!window.PDFLib) await loadScript(PDFLIB_URL);
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER_URL;
+  }
+
+  /* ---- Buka PDF ---- */
+  bindDropPdf();
+  function bindDropPdf() {
+    ['dragenter', 'dragover'].forEach(ev => pdfDrop.addEventListener(ev, e => { e.preventDefault(); pdfDrop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev => pdfDrop.addEventListener(ev, e => { e.preventDefault(); pdfDrop.classList.remove('over'); }));
+    pdfDrop.addEventListener('drop', e => { const f = [...e.dataTransfer.files].find(isPdf); if (f) openPdf(f); });
+    pdfIn.addEventListener('change', () => { const f = pdfIn.files[0]; pdfIn.value = ''; if (f) openPdf(f); });
+  }
+  const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+
+  async function openPdf(file) {
+    hide(mOpen); hide(res);
+    if (!isPdf(file)) { showMsg(mOpen, 'File harus berformat PDF.'); return; }
+    try { await ensureLibs(); }
+    catch (e) { console.error(e); showMsg(mOpen, 'Pustaka PDF belum termuat. Periksa koneksi internet, lalu muat ulang halaman.'); return; }
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;   // salinan: pdf.js mengambil alih buffer
+      clearAll();
+      pdfDoc = doc; pdfBytes = bytes; pdfFile = file;
+      pages = Array.from({ length: doc.numPages }, (_, i) => ({ kind: 'pdf', idx: i }));
+      cur = 0;
+      $('#pe-name').value = baseName(file.name) + '-edit';
+      pickedRow(picked, file, 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="8" fill="#dfe9e6"/><text x="24" y="29" font-size="13" font-weight="700" text-anchor="middle" fill="#4a6a64" font-family="sans-serif">PDF</text></svg>'),
+        `${doc.numPages} halaman, ${fmt(file.size)}`, clearAll);
+      show(work);
+      updateNav(); await renderPage(); renderList();
+    } catch (e) {
+      console.error('Buka PDF:', e);
+      showMsg(mOpen, e && e.name === 'PasswordException'
+        ? 'PDF ini dikunci dengan kata sandi, jadi tidak bisa dibuka. Hapus kata sandinya dulu.'
+        : 'PDF tidak bisa dibuka. File mungkin rusak.');
+    }
+  }
+  function clearAll() {
+    renderTok++;
+    if (renderTask) { try { renderTask.cancel(); } catch (e) {} renderTask = null; }
+    items.forEach(it => URL.revokeObjectURL(it.url));
+    if (pdfDoc) { try { pdfDoc.destroy(); } catch (e) {} }
+    pdfDoc = null; pdfBytes = null; pdfFile = null; pages = []; items = []; cur = 0; selId = null; outBlob = null; posTouched = false;
+    picked.innerHTML = ''; hide(picked); hide(work); hide(res); hide(mSave); hide(mImg);
+    list.innerHTML = '';
+    pageEl.querySelectorAll('.pe-it').forEach(n => n.remove());
+  }
+
+  /* ---- Ukuran halaman (dalam poin, sesuai tampilan) ---- */
+  async function ensureInfo(pg) {
+    if (pg.dw) return;
+    const p = await pdfDoc.getPage(pg.idx + 1);
+    const vp = p.getViewport({ scale: 1 });
+    pg.dw = vp.width; pg.dh = vp.height; pg.view = p.view; pg.rot = ((p.rotate % 360) + 360) % 360;
+  }
+  const hFrac = (it, pg) => it.w * (it.ih / it.iw) * (pg.dw / pg.dh);
+  function clampItem(it) {
+    const pg = pages[it.page];
+    it.w = Math.min(1, Math.max(0.05, it.w));
+    if (hFrac(it, pg) > 1) it.w = (pg.dh / pg.dw) * (it.iw / it.ih);
+    it.x = Math.min(1 - it.w, Math.max(0, it.x));
+    it.y = Math.min(1 - hFrac(it, pg), Math.max(0, it.y));
+  }
+
+  /* ---- Tampilkan halaman ---- */
+  async function renderPage() {
+    const tok = ++renderTok;
+    if (renderTask) { try { renderTask.cancel(); } catch (e) {} renderTask = null; }
+    const pg = pages[cur]; if (!pg) return;
+    await ensureInfo(pg);
+    if (tok !== renderTok) return;
+    pageEl.style.aspectRatio = `${pg.dw} / ${pg.dh}`;
+    const cssW = pageEl.clientWidth || 560, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssW * dpr * pg.dh / pg.dw);
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    if (pg.kind === 'pdf') {
+      try {
+        const p = await pdfDoc.getPage(pg.idx + 1);
+        if (tok !== renderTok) return;
+        renderTask = p.render({ canvasContext: ctx, viewport: p.getViewport({ scale: cv.width / pg.dw }) });
+        await renderTask.promise;
+      } catch (e) {
+        if (e && e.name === 'RenderingCancelledException') return;
+        console.error('Render halaman:', e);
+      }
+    }
+    if (tok !== renderTok) return;
+    drawOverlays();
+  }
+
+  function place(el, it) {
+    el.style.left = it.x * 100 + '%'; el.style.top = it.y * 100 + '%'; el.style.width = it.w * 100 + '%';
+  }
+  function drawOverlays() {
+    pageEl.querySelectorAll('.pe-it').forEach(n => n.remove());
+    items.filter(it => it.page === cur).forEach(it => pageEl.appendChild(makeEl(it)));
+    syncTool();
+  }
+  function makeEl(it) {
+    const el = document.createElement('div');
+    el.className = 'pe-it' + (it.id === selId ? ' sel' : '');
+    el.dataset.id = it.id; el.tabIndex = 0; el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', `Gambar ${it.name}. Pakai tombol panah untuk memindahkan, plus dan minus untuk ukuran.`);
+    place(el, it);
+    const im = new Image(); im.src = it.url; im.alt = ''; im.draggable = false;
+    const h = document.createElement('span'); h.className = 'pe-h';
+    el.append(im, h);
+    let drag = null;
+    el.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      e.preventDefault(); selectItem(it.id); el.focus();
+      const r = pageEl.getBoundingClientRect();
+      drag = { mode: e.target === h ? 'size' : 'move', sx: e.clientX, sy: e.clientY, x: it.x, y: it.y, w: it.w, rw: r.width || 1, rh: r.height || 1 };
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const dx = (e.clientX - drag.sx) / drag.rw, dy = (e.clientY - drag.sy) / drag.rh;
+      if (drag.mode === 'move') { it.x = drag.x + dx; it.y = drag.y + dy; } else { it.w = drag.w + dx; }
+      clampItem(it); place(el, it); sizeR.value = Math.round(it.w * 100);
+    });
+    const end = () => { if (drag) { drag = null; hide(res); } };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('keydown', e => {
+      const st = e.shiftKey ? 0.05 : 0.01;
+      const k = e.key;
+      if (k === 'ArrowLeft') it.x -= st; else if (k === 'ArrowRight') it.x += st;
+      else if (k === 'ArrowUp') it.y -= st; else if (k === 'ArrowDown') it.y += st;
+      else if (k === '+' || k === '=') it.w += 0.02; else if (k === '-') it.w -= 0.02;
+      else if (k === 'Delete' || k === 'Backspace') { removeItem(it.id); e.preventDefault(); return; }
+      else return;
+      e.preventDefault(); clampItem(it); place(el, it); sizeR.value = Math.round(it.w * 100); hide(res);
+    });
+    return el;
+  }
+  function selectItem(id) {
+    selId = id;
+    pageEl.querySelectorAll('.pe-it').forEach(n => n.classList.toggle('sel', +n.dataset.id === id));
+    syncTool();
+  }
+  function syncTool() {
+    const it = items.find(i => i.id === selId);
+    const on = !!it && it.page === cur;
+    tool.hidden = !on;
+    if (on) sizeR.value = Math.round(it.w * 100);
+    const n = items.filter(i => i.page === cur).length;
+    hint.textContent = n ? 'Tarik gambar untuk memindahkan. Pilih gambar, lalu tarik titik di pojoknya atau pakai penggeser untuk mengubah ukuran.' : 'Belum ada gambar di halaman ini. Tambah gambar di bawah, lalu atur letaknya di sini.';
+  }
+  sizeR.addEventListener('input', () => {
+    const it = items.find(i => i.id === selId); if (!it) return;
+    it.w = +sizeR.value / 100; clampItem(it);
+    const el = pageEl.querySelector(`.pe-it[data-id="${it.id}"]`); if (el) place(el, it);
+    hide(res);
+  });
+  $('#pe-center').addEventListener('click', () => {
+    const it = items.find(i => i.id === selId); if (!it) return;
+    it.x = (1 - it.w) / 2; it.y = (1 - hFrac(it, pages[it.page])) / 2; clampItem(it);
+    const el = pageEl.querySelector(`.pe-it[data-id="${it.id}"]`); if (el) place(el, it);
+    hide(res);
+  });
+  $('#pe-del').addEventListener('click', () => { if (selId != null) removeItem(selId); });
+
+  /* ---- Navigasi halaman ---- */
+  function updateNav() {
+    const pg = pages[cur];
+    pgLabel.textContent = `Halaman ${cur + 1} dari ${pages.length}` + (pg && pg.kind === 'blank' ? ' (halaman baru)' : '');
+    prevB.disabled = cur === 0; nextB.disabled = cur >= pages.length - 1;
+    delBlank.hidden = !(pg && pg.kind === 'blank');
+    syncPos();
+  }
+  function goTo(n) {
+    cur = Math.min(pages.length - 1, Math.max(0, n));
+    updateNav(); renderPage();
+  }
+  prevB.addEventListener('click', () => goTo(cur - 1));
+  nextB.addEventListener('click', () => goTo(cur + 1));
+
+  /* Sisipkan halaman baru di indeks pos0; halaman dan gambar sesudahnya bergeser ke belakang */
+  function insertBlank(pos0, dw, dh) {
+    pages.splice(pos0, 0, { kind: 'blank', dw, dh, rot: 0, view: [0, 0, dw, dh] });
+    items.forEach(it => { if (it.page >= pos0) it.page++; });
+    if (cur >= pos0) cur++;
+  }
+  async function refPage(pos0) {                       // halaman acuan ukuran: yang tepat di depan posisi baru
+    const ref = pages[Math.max(0, Math.min(pos0 - 1, pages.length - 1))];
+    await ensureInfo(ref); return ref;
+  }
+  const clampPos = () => {
+    const n = pages.length + 1, v = parseInt(posIn.value, 10);
+    return Number.isFinite(v) ? Math.min(n, Math.max(1, v)) : n;
+  };
+  const rng = (a, b) => (a >= b ? `${b}` : `${a} sampai ${b}`);
+  function syncPos() {
+    if (!pages.length) return;
+    const N = pages.length;
+    posIn.max = N + 1;
+    if (!posTouched) posIn.value = Math.min(cur + 2, N + 1);
+    const p = clampPos();
+    posHint.textContent = p > N
+      ? `Gambar menjadi halaman ${p}, di akhir PDF.`
+      : `Gambar menjadi halaman ${p}. Halaman ${rng(p, N)} yang ada sekarang bergeser ke belakang.`;
+  }
+  posIn.addEventListener('input', () => { posTouched = true; syncPos(); });
+  $('#pe-where').addEventListener('click', e => {
+    const bt = e.target.closest('.chip'); if (!bt) return;
+    where = bt.dataset.w;
+    $$('#pe-where .chip').forEach(c => { const on = c === bt; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); });
+    newOpts.hidden = where !== 'baru';
+    syncPos();
+  });
+
+  $('#pe-blank').addEventListener('click', async () => {      // tambah halaman kosong di akhir
+    if (!pdfDoc) return;
+    const ref = await refPage(pages.length);
+    insertBlank(pages.length, ref.dw, ref.dh);
+    hide(res); renderList(); goTo(pages.length - 1);
+  });
+  $('#pe-insblank').addEventListener('click', async () => {   // halaman kosong di nomor pilihan
+    if (!pdfDoc) return;
+    const pos0 = clampPos() - 1, ref = await refPage(pos0);
+    insertBlank(pos0, ref.dw, ref.dh);
+    posTouched = true; posIn.value = pos0 + 2;
+    hide(res); renderList(); goTo(pos0);
+  });
+  delBlank.addEventListener('click', () => {
+    const pg = pages[cur]; if (!pg || pg.kind !== 'blank') return;
+    items.filter(it => it.page === cur).forEach(it => URL.revokeObjectURL(it.url));
+    items = items.filter(it => it.page !== cur);
+    items.forEach(it => { if (it.page > cur) it.page--; });
+    pages.splice(cur, 1); selId = null;
+    hide(res); renderList(); goTo(Math.min(cur, pages.length - 1));
+  });
+
+  /* ---- Gambar yang ditambahkan ---- */
+  bindDrop($('#pe-idrop'), $('#pe-ifile'), addImages);
+  async function addImages(files) {
+    hide(mImg); hide(res);
+    if (!pdfDoc) return;
+    if (where === 'baru') { await addAsPages(files); return; }
+    const pg = pages[cur]; await ensureInfo(pg);
+    for (const f of files) {
+      try {
+        const l = await loadImage(f);
+        const iw = l.img.naturalWidth, ih = l.img.naturalHeight;
+        if (!iw || !ih) { URL.revokeObjectURL(l.url); throw new Error('ukuran'); }
+        const it = { id: ++seq, file: f, name: f.name, img: l.img, url: l.url, iw, ih, page: cur, x: 0, y: 0, w: 0.4 };
+        const n = items.filter(i => i.page === cur).length;
+        clampItem(it);
+        it.x = (1 - it.w) / 2 + (n % 5) * 0.03; it.y = (1 - hFrac(it, pg)) / 2 + (n % 5) * 0.03;
+        clampItem(it);
+        items.push(it); selId = it.id;
+      } catch (e) {
+        showMsg(mImg, `Gambar "${f.name}" tidak bisa dibuka. Gunakan file JPG, PNG, atau WEBP.`);
+      }
+    }
+    renderList(); drawOverlays();
+    const last = pageEl.querySelector('.pe-it.sel'); if (last) last.scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // tampilkan hasilnya
+  }
+  /* Tiap gambar menjadi satu halaman baru, berurutan mulai dari nomor yang dipilih */
+  async function addAsPages(files) {
+    const start = clampPos() - 1, ref = await refPage(start);
+    let k = 0;
+    for (const f of files) {
+      try {
+        const l = await loadImage(f);
+        const iw = l.img.naturalWidth, ih = l.img.naturalHeight;
+        if (!iw || !ih) { URL.revokeObjectURL(l.url); throw new Error('ukuran'); }
+        const fit = psize.value === 'gambar';
+        const dw = ref.dw, dh = fit ? Math.min(14000, Math.max(50, dw * ih / iw)) : ref.dh;
+        const idx = start + k;
+        insertBlank(idx, dw, dh);
+        const it = { id: ++seq, file: f, name: f.name, img: l.img, url: l.url, iw, ih, page: idx, x: 0, y: 0, w: 1 };
+        if (!fit) {                                   // muat di halaman, rata tengah
+          it.w = Math.min(0.92, 0.92 * (dh / dw) * (iw / ih));
+          it.x = (1 - it.w) / 2; it.y = (1 - hFrac(it, pages[idx])) / 2;
+        }
+        clampItem(it);
+        items.push(it); selId = it.id; k++;
+      } catch (e) {
+        showMsg(mImg, `Gambar "${f.name}" tidak bisa dibuka. Gunakan file JPG, PNG, atau WEBP.`);
+      }
+    }
+    if (!k) return;
+    posTouched = true; posIn.value = start + k + 1;   // gambar berikutnya lanjut setelahnya
+    renderList(); goTo(start);
+  }
+  function removeItem(id) {
+    const i = items.findIndex(x => x.id === id); if (i < 0) return;
+    URL.revokeObjectURL(items[i].url); items.splice(i, 1);
+    if (selId === id) selId = null;
+    hide(res); renderList(); drawOverlays();
+  }
+  function renderList() {
+    list.innerHTML = '';
+    items.forEach((it, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<img alt=""><div class="nm"><b></b><small>Halaman: </small></div><div class="ctl"></div>';
+      li.querySelector('img').src = it.url;
+      li.querySelector('b').textContent = `${i + 1}. ${it.name}`;
+      const sel = document.createElement('select');
+      sel.className = 'pe-sel'; sel.setAttribute('aria-label', `Halaman untuk ${it.name}`);
+      pages.forEach((pg, n) => { const o = document.createElement('option'); o.value = n; o.textContent = `${n + 1}` + (pg.kind === 'blank' ? ' (baru)' : ''); sel.appendChild(o); });
+      sel.value = it.page;
+      sel.addEventListener('change', async () => {
+        it.page = +sel.value; await ensureInfo(pages[it.page]); clampItem(it); selId = it.id; hide(res);
+        if (it.page === cur) drawOverlays(); else goTo(it.page);
+      });
+      li.querySelector('small').appendChild(sel);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'icon-btn'; b.textContent = '\u00D7'; b.setAttribute('aria-label', 'Hapus gambar');
+      b.addEventListener('click', () => removeItem(it.id));
+      li.querySelector('.ctl').appendChild(b);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---- Simpan: tempel gambar ke PDF asli ---- */
+  const mapPoint = (pg, u, v) => {            // titik tampilan (u dari kiri, v dari atas) -> koordinat halaman asli
+    const [x0, y0, x1, y1] = pg.view;
+    switch (pg.rot) {
+      case 90: return [x0 + v, y0 + u];
+      case 180: return [x1 - u, y0 + v];
+      case 270: return [x1 - v, y1 - u];
+      default: return [x0 + u, y1 - v];
+    }
+  };
+  async function embedOf(doc, it) {
+    const k = Math.min(1, 3000 / Math.max(it.iw, it.ih));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(it.iw * k)); c.height = Math.max(1, Math.round(it.ih * k));
+    c.getContext('2d').drawImage(it.img, 0, 0, c.width, c.height);     // lewat kanvas: arah foto (EXIF) ikut benar
+    const jpg = it.file.type === 'image/jpeg';
+    const blob = await toBlob(c, jpg ? 'image/jpeg' : 'image/png', 0.92);
+    c.width = c.height = 0;
+    if (!blob) throw userErr(`Gambar "${it.name}" tidak bisa diproses browser ini.`);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return jpg ? doc.embedJpg(bytes) : doc.embedPng(bytes);
+  }
+  goB.addEventListener('click', async () => {
+    hide(mSave); hide(res);
+    if (!pdfDoc) return;
+    if (!items.length && pages.every(p => p.kind === 'pdf')) { showMsg(mSave, 'Tambahkan minimal satu gambar atau halaman kosong dulu.'); return; }
+    goB.disabled = true; goB.textContent = 'Menyimpan...';
+    try {
+      const { PDFDocument, degrees } = PDFLib;
+      let doc;
+      try { doc = await PDFDocument.load(pdfBytes); }
+      catch (e) { throw userErr('PDF ini dilindungi atau rusak sehingga tidak bisa diubah. Coba PDF lain.'); }
+      const orig = doc.getPages();                    // ambil rujukan halaman asli sebelum ada yang disisipkan
+      pages.forEach(pg => { if (pg.kind === 'pdf') pg.lib = orig[pg.idx]; });
+      pages.forEach((pg, i) => { if (pg.kind === 'blank') pg.lib = doc.insertPage(i, [pg.dw, pg.dh]); });
+      for (const it of items) {
+        const pg = pages[it.page]; await ensureInfo(pg);
+        const emb = await embedOf(doc, it);
+        const wd = it.w * pg.dw, hd = wd * it.ih / it.iw;
+        const [X, Y] = mapPoint(pg, it.x * pg.dw, it.y * pg.dh + hd);   // pojok kiri-bawah gambar
+        pg.lib.drawImage(emb, { x: X, y: Y, width: wd, height: hd, rotate: degrees(pg.rot) });
+        await new Promise(r => setTimeout(r, 0));
+      }
+      const out = await doc.save();
+      outBlob = new Blob([out], { type: 'application/pdf' });
+      const safe = ($('#pe-name').value.trim() || 'Dokumen-edit').replace(/[\\/:*?"<>|]+/g, '-');
+      outName = safe.replace(/\.pdf$/i, '') + '.pdf';
+      $('#pe-text').textContent = `${items.length} gambar ditambahkan, ${pages.length} halaman, ukuran file ${fmt(outBlob.size)}.`;
+      show(res); res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (e) {
+      console.error('Tambah gambar ke PDF:', e);
+      showMsg(mSave, e && e.userFacing ? e.message : 'PDF gagal disimpan. Coba kurangi jumlah gambar atau pakai gambar yang lebih kecil.');
+    } finally {
+      goB.disabled = false; goB.textContent = 'Simpan PDF';
+    }
+  });
+  $('#pe-dl').addEventListener('click', () => { if (outBlob) saveBlob(outBlob, outName); });
 })();
 </script>
 </body>
