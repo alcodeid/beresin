@@ -2030,7 +2030,10 @@ function renderChangelog(seen = clSeen()) {
 updateClBadge();
 
 /* Ambil catatan dari pesan commit GitHub (hasil disimpan 30 menit agar hemat batas permintaan GitHub) */
-const GH_KEY = 'beresin.gh.cache', GH_TTL = 30 * 60 * 1000;
+const GH_KEY = 'beresin.gh.cache2', GH_TTL = 30 * 60 * 1000;
+const CL_TZ = 'Asia/Jakarta';                      // GitHub memberi waktu dalam UTC; tanggal dihitung menurut WIB
+const clDay = new Intl.DateTimeFormat('en-CA', { timeZone: CL_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const ghDay = iso => { const d = new Date(iso); return isNaN(d) ? '' : clDay.format(d); };   // hasil: TAHUN-BULAN-TANGGAL
 function ghParse(commits) {
   const out = [];
   (Array.isArray(commits) ? commits : []).forEach(c => {
@@ -2039,7 +2042,7 @@ function ghParse(commits) {
     const m = /^(alat|fitur|baru|update|perbaikan)\s*[:：]\s*(.+)$/i.exec(lines[0].trim());
     if (!m) return;                                   // commit biasa diabaikan
     const kind = m[1].toLowerCase(), type = kind === 'baru' ? 'fitur' : kind;
-    let date = String((cm.author && cm.author.date) || (cm.committer && cm.committer.date) || '').slice(0, 10);
+    let date = ghDay((cm.author && cm.author.date) || (cm.committer && cm.committer.date) || '');
     let link = '';
     const body = [];
     lines.slice(1).forEach(l => {
