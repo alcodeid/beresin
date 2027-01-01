@@ -6165,7 +6165,7 @@ function wdEvaluate(guess, answer) {
     spinB.disabled = spinning || n < 2;
     cv.setAttribute('aria-label', n ? `Roda berisi ${n} pilihan` : 'Roda pilihan, belum ada isi');
     hint.textContent = n < 2 ? (n ? 'Tambah minimal satu pilihan lagi untuk memutar roda.' : 'Tulis pilihanmu di bawah, lalu putar rodanya.')
-      : (ta.value.split(/\r?\n/).filter(l => l.trim()).length > MAX ? `Roda dibatasi ${MAX} pilihan pertama.` : (n > 24 ? 'Pilihan terlalu banyak untuk ditulis di roda, tapi pemilihannya tetap acak dan adil.' : 'Tekan PUTAR atau sentuh roda untuk memulai.'));
+      : (ta.value.split(/\r?\n/).filter(l => l.trim()).length > MAX ? `Roda dibatasi ${MAX} pilihan pertama.` : (n > 24 ? 'Pilihan terlalu banyak untuk ditulis di roda, tapi pemilihannya tetap acak.' : 'Tekan PUTAR atau sentuh roda untuk memulai.'));
   }
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
